@@ -1,0 +1,1 @@
+function n(r){const t=String(r||"");return!t.includes("/portraits/")||!t.toLowerCase().endsWith(".jpg")?t:t.replace("/portraits/","/portrait-thumb/")}function s(r){const t=String(r||"");return!t.includes("/portraits/")||!t.endsWith("-stand.png")?t:t.replace("/portraits/","/portrait-stands/").replace(/-stand\.png$/,"-stand.webp")}export{n as a,s};

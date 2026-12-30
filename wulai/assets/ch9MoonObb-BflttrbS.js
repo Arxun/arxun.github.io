@@ -1,0 +1,1 @@
+function l(t){const r=t.width??6.8,s=t.radius??1.95,x=.56,o=t.yaw??0,n=s*.55,a=Math.sqrt(Math.max(.2,s*s-n*n)),c=Math.max(.1,r/2-a),d=t.x,u=t.z,h=[];for(const e of[-1,1]){const i=e*(a+c/2);h.push({x:d+Math.cos(o)*i,z:u-Math.sin(o)*i,yaw:o,hw:c/2+.04,hd:x/2+.03,tag:"moonWall"})}return h}export{l as m};

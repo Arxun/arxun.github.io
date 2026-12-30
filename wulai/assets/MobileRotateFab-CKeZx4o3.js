@@ -1,1 +1,0 @@
-import{j as a}from"./jsx-runtime-Baehr4Gm.js";function n({onRotate:o}){return a.jsx("button",{type:"button",className:"mobile-rotate-fab","aria-label":"顺时针旋转屏幕",onPointerDown:t=>{t.preventDefault(),t.stopPropagation(),o()},children:"↻ 旋转"})}export{n as default};

@@ -1,1 +1,0 @@
-import{q as p}from"./three-BkkJylsQ.js";function c(n){return new p(n).toArray()}function l(n,r,i,a){if(a<=0)return;const m=a>1?1:a;n[r]+=(i[0]-n[r])*m,n[r+1]+=(i[1]-n[r+1])*m,n[r+2]+=(i[2]-n[r+2])*m}export{c as l,l as m};

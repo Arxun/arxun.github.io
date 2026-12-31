@@ -1,0 +1,1 @@
+import{aM as o}from"./chapter1-D6N8pEf3.js";function s(n){return n+Math.PI}function e(n,r){var u,a;if(r===!0||r==null)return null;const t=(a=(u=o[n])==null?void 0:u.land)==null?void 0:a[r];return t||(console.warn(`[maps] ${n} 没有落点「${r}」，改用出生点`),null)}export{e as r,s as y};

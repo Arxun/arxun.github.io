@@ -186,7 +186,7 @@
     <div class="crest">武</div>
     <h1>武来</h1>
     <p class="creed">不可令山，唯可请山</p>
-    <div class="ver-pill"><span class="dot"></span><span id="verLabel">最新离线版 v1.0.12</span></div>
+    <div class="ver-pill"><span class="dot"></span><span id="verLabel">最新离线版 v1.0.13</span></div>
   </header>
 
   <section class="play-card" id="playCard">
@@ -263,7 +263,7 @@
       <div class="ios-note">没有电脑或嫌麻烦？iPhone 可直接点上方「进入游戏试玩」用 Safari 在线玩。</div>
       <div class="btn-row">
         <a class="btn btn-ghost" data-href="ios" href="https://github.com/Arxun/wulai/releases/download/v1.0.12/wulai-1.0.12.ipa">下载 iOS .ipa</a>
-        <a class="btn btn-gold" id="guideBtn" href="./ios-guide.html?v=1.0.12">阅读图文安装教程</a>
+        <a class="btn btn-gold" id="guideBtn" href="./ios-guide.html?v=1.0.13">阅读图文安装教程</a>
       </div>
     </article>
   </main>
@@ -342,10 +342,10 @@
   var CACHE_KEY = 'wulai.portal.latestRelease.v1';
   var statusLine = document.getElementById('statusLine');
 
-  function applyRelease(rel) {
+  function applyRelease(rel, filled) {
     if (!rel || !rel.assets || !rel.tag_name) return false;
     var assets = rel.assets || [];
-    function findBy(pred) { return assets.find(pred) || null; }
+    function findBy(pred) { return assets.find(function (a) { return a && a.state === 'uploaded' && pred(a); }) || null; }
     var shortVerMap = rel.tag_name.replace(/^v/, '');
     var map = {
       win: findBy(function (a) { return a.name === 'wulai-' + shortVerMap + '-win-setup.exe'; }) || findBy(function (a) { return /-win-setup\.exe$/.test(a.name); }) || findBy(function (a) { return /-win\.7z$/.test(a.name); }) || findBy(function (a) { return /-win\.zip$/.test(a.name); }),
@@ -356,15 +356,9 @@
       android: findBy(function (a) { return /\.apk$/.test(a.name) && a.name.indexOf('wulai') !== -1; }),
       ios: findBy(function (a) { return /\.ipa$/.test(a.name) && a.name.indexOf('wulai') !== -1; })
     };
-    ['win7z', 'winzip', 'sha'].forEach(function (k) {
-      var a2 = map[k];
-      if (a2 && a2.browser_download_url) {
-        var l2 = document.querySelector('[data-href="' + k + '"]');
-        if (l2) l2.href = a2.browser_download_url;
-      }
-    });
     var applied = 0;
     ['win', 'mac', 'android', 'ios'].forEach(function (k) {
+      if (filled && filled[k]) return; // 该平台已从更新 Release 取得最新包，不被旧 Release 覆盖
       var a = map[k];
       if (a && a.browser_download_url) {
         var link = document.querySelector('[data-href="' + k + '"]');
@@ -373,18 +367,21 @@
         if (fn) fn.textContent = a.name;
         var sz = document.getElementById('size-' + k);
         if (sz) sz.textContent = (a.size / 1048576).toFixed(1) + ' MB';
+        if (filled) filled[k] = rel.tag_name;
         applied++;
+        if (k === 'win') {
+          ['win7z', 'winzip', 'sha'].forEach(function (ak) {
+            var a2 = map[ak];
+            var l2 = document.querySelector('[data-href="' + ak + '"]');
+            if (l2) {
+              if (a2 && a2.browser_download_url) l2.href = a2.browser_download_url;
+              else l2.style.display = 'none';
+            }
+          });
+        }
       }
     });
-    if (applied < 3) return false; // 不完整的旧 release 不覆盖页面默认完整版本
-
-    var tag = rel.tag_name;
-    var shortVer = tag.replace(/^v/, '');
-    document.getElementById('verLabel').textContent = '最新离线版 ' + tag;
-    var guideBtn = document.getElementById('guideBtn');
-    if (guideBtn) guideBtn.href = './ios-guide.html?v=' + encodeURIComponent(shortVer);
-
-    return true;
+    return applied > 0;
   }
 
   function fetchLatest() {
@@ -395,14 +392,24 @@
       .then(function (list) {
         if (timer) clearTimeout(timer);
         if (!Array.isArray(list)) return;
+        // GitHub /releases 默认按创建时间倒序，从新到旧逐平台补齐最新包
+        var filled = {};
+        var usedTags = [];
+        var winVer = '';
         for (var i = 0; i < list.length; i++) {
           var rel = list[i];
           if (!rel || rel.draft || rel.prerelease || !/^v\d/.test(rel.tag_name || '')) continue;
-          if (applyRelease(rel)) {
-            try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), rel: rel })); } catch (e) {}
-            if (statusLine) statusLine.textContent = '已同步 GitHub 最新发布：' + rel.tag_name + '（本页链接始终指向最新正式包）';
-            return;
+          if (applyRelease(rel, filled)) {
+            if (usedTags.indexOf(rel.tag_name) < 0) usedTags.push(rel.tag_name);
+            if (!winVer && filled.win) winVer = rel.tag_name;
           }
+          if (filled.win && filled.mac && filled.android && filled.ios) break;
+        }
+        if (usedTags.length) {
+          document.getElementById('verLabel').textContent = '最新版 ' + (winVer || usedTags[0]) + '（各平台自动取最新可用包）';
+          if (statusLine) statusLine.textContent = '已同步 GitHub 最新发布：' + usedTags.join(' / ') + '（各平台自动取最新包）';
+          var guideBtn = document.getElementById('guideBtn');
+          if (guideBtn && usedTags[usedTags.length - 1]) guideBtn.href = './ios-guide.html';
         }
       })
       .catch(function () {
@@ -410,13 +417,6 @@
       });
   }
 
-  try {
-    var cached = sessionStorage.getItem(CACHE_KEY);
-    if (cached) {
-      var c = JSON.parse(cached);
-      if (c && c.rel && Date.now() - c.at < 10 * 60 * 1000 && applyRelease(c.rel)) return;
-    }
-  } catch (e) {}
   fetchLatest();
 })();
 </script>
